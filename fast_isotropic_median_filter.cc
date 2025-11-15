@@ -201,11 +201,14 @@ static void UpdateCounts(ReadViewGray<ordinal_t> ordinal_input, int radius,
     internal::UpdateCountsNeon(ordinal_input, radius, row, inset, pivot, count);
     return;
 #elif defined(__AVX2__)
+#if defined(__AVX512F__)
     static const bool use_avx512 = internal::UseAvx512();
     if (use_avx512) {
       internal::UpdateCountsAvx512(ordinal_input, radius, row, inset, pivot,
                                    count);
-    } else {
+    } else
+#endif  // __AVX512F__
+    {
       internal::UpdateCountsAvx2(ordinal_input, radius, row, inset, pivot,
                                  count);
     }
@@ -330,12 +333,15 @@ void SolveFirstPixel(ReadViewGrayU8 ordinal_input, int rank, int support,
         /*col=*/radius + col, /*row=*/radius, threshold, rank, omnigram,
         &pivot[col], &count[col]);
 #elif defined(__AVX2__)
+#if defined(__AVX512F__)
     static const bool use_avx512 = internal::UseAvx512();
     if (use_avx512) {
       ordinal_output = internal::SearchUpDownAvx512(
           /*col=*/radius + col, /*row=*/radius, threshold, rank, omnigram,
           &pivot[col], &count[col]);
-    } else {
+    } else
+#endif  // __AVX512F__
+    {
       if (use_pdep) {
         ordinal_output = internal::SearchUpDownAvx2Pdep(
             /*col=*/radius + col, /*row=*/radius, threshold, rank, omnigram,
@@ -469,11 +475,14 @@ void SolveFirstRow(ReadViewGray<ordinal_t> ordinal_input, int rank, int support,
     internal::TransposeFirstRowsNeon(ordinal_input, radius, inset,
                                      pixels_left.data(), pixels_right.data());
 #elif defined(__AVX2__)
+#if defined(__AVX512F__)
     if (use_avx512) {
       internal::TransposeFirstRowsAvx512(ordinal_input, radius, inset,
                                          pixels_left.data(),
                                          pixels_right.data());
-    } else {
+    } else
+#endif  // __AVX512F__
+    {
       internal::TransposeFirstRowsAvx2(ordinal_input, radius, inset,
                                        pixels_left.data(), pixels_right.data());
     }
@@ -497,10 +506,13 @@ void SolveFirstRow(ReadViewGray<ordinal_t> ordinal_input, int rank, int support,
       count_val += internal::StepHorizontalNeon(
           pixels_left_ptr, pixels_right_ptr, pivot_val, kernel_width_ceil);
 #elif defined(__AVX2__)
+#if defined(__AVX512F__)
       if (use_avx512) {
         count_val += internal::StepHorizontalAvx512(
             pixels_left_ptr, pixels_right_ptr, pivot_val, kernel_width_ceil);
-      } else {
+      } else
+#endif  // __AVX512F__
+      {
         count_val += internal::StepHorizontalAvx2(
             pixels_left_ptr, pixels_right_ptr, pivot_val, kernel_width_ceil);
       }
@@ -526,12 +538,15 @@ void SolveFirstRow(ReadViewGray<ordinal_t> ordinal_input, int rank, int support,
           col + radius, /*row=*/0 + radius, threshold, rank, omnigram,
           &pivot[col], &count[col]);
 #elif defined(__AVX2__)
+#if defined(__AVX512F__)
       static const bool use_avx512 = internal::UseAvx512();
       if (use_avx512) {
         ordinal_output = internal::SearchUpDownAvx512(
             col + radius, /*row=*/0 + radius, threshold, rank, omnigram,
             &pivot[col], &count[col]);
-      } else {
+      } else
+#endif  // __AVX512F__
+      {
         ordinal_output = use_pdep
                              ? internal::SearchUpDownAvx2Pdep(
                                    col + radius, /*row=*/0 + radius, threshold,

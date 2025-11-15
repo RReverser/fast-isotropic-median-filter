@@ -566,6 +566,7 @@ bool UsePdep() {
 }
 
 bool HasAvx512(bool* has_vbmi) {
+#if defined(__AVX512F__)
   if (has_vbmi != nullptr) *has_vbmi = false;
 
   enum CpuIdLeaf : int {
@@ -611,6 +612,9 @@ bool HasAvx512(bool* has_vbmi) {
     return true;
   }
   LOG(INFO) << "HasAvx512: CPU does not support all of AVX512F, DQ, BW, and VL";
+#else
+  *has_vbmi = false;
+#endif  // __AVX512F__
   return false;
 }
 
