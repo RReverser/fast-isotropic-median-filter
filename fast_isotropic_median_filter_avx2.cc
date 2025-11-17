@@ -14,12 +14,16 @@
 
 #ifdef __AVX2__
 
+#ifdef _MSC_VER
+#include <intrin.h>
+#else
 #include <cpuid.h>
 #include <emmintrin.h>
 #include <immintrin.h>
 #include <popcntintrin.h>
 #include <x86intrin.h>
 #include <xmmintrin.h>
+#endif
 
 #include <cstdint>
 #include <cstdlib>
@@ -574,18 +578,19 @@ bool HasAvx512(bool* has_vbmi) {
     kCpuidProcessorInfoAndFeatureBits = 0x1,
     kCpuidExtendedFeaturesEax7Ecx0 = 0x7,
   };
-  unsigned int eax = 0, ebx, ecx, edx;
-  unsigned int highest_basic_function = 0;
+  int cpuInfo[4];
 
-  __get_cpuid(kCpuidGetHighestFunctionParameter, &eax, &ebx, &ecx, &edx);
-  highest_basic_function = eax;
+  __cpuidex(cpuInfo, kCpuidGetHighestFunctionParameter, 0);
+  unsigned int highest_basic_function = cpuInfo[0];
 
   if (highest_basic_function < kCpuidProcessorInfoAndFeatureBits) {
     LOG(INFO) << "HasAvx512: CPU does not support CPUID leaf 0x1";
     return false;
   }
 
-  __cpuid_count(kCpuidExtendedFeaturesEax7Ecx0, 0, eax, ebx, ecx, edx);
+  __cpuidex(cpuInfo, kCpuidExtendedFeaturesEax7Ecx0, 0);
+  unsigned int ebx = cpuInfo[1];
+  unsigned int ecx = cpuInfo[2];
 
   // EDX contains feature flags for Leaf 0x7, Sub-leaf 0
   // AVX512F (Foundation) is bit 16 of EBX
@@ -703,8 +708,8 @@ void UpdateCountsAvx2(ReadViewGrayU8 ordinal_input, int radius, int row,
     __m256i delta0 = _mm256_setzero_si256();
     __m256i delta1 = _mm256_setzero_si256();
     const __m256i* pivot_p = reinterpret_cast<const __m256i*>(pivot);
-    const __m256i pivot0 = pivot_p[0] ^ v80;
-    const __m256i pivot1 = pivot_p[1] ^ v80;
+    const __m256i pivot0 = _mm256_xor_si256(pivot_p[0], v80);
+    const __m256i pivot1 = _mm256_xor_si256(pivot_p[1], v80);
     for (int col = 0; col <= radius * 2; ++col) {
       const int inset_v = inset[std::abs(radius - col)];
       const __m256i* val_t =
@@ -741,8 +746,8 @@ void UpdateCountsAvx2(ReadViewGrayU8 ordinal_input, int radius, int row,
     __m128i delta2 = _mm_setzero_si128();
     const __m256i* pivot_p_256 = reinterpret_cast<const __m256i*>(pivot);
     const __m128i* pivot_p_128 = reinterpret_cast<const __m128i*>(pivot);
-    const __m256i pivot01 = pivot_p_256[0] ^ v80_256;
-    const __m128i pivot2 = pivot_p_128[2] ^ v80_128;
+    const __m256i pivot01 = _mm256_xor_si256(pivot_p_256[0], v80_256);
+    const __m128i pivot2 = _mm_xor_si128(pivot_p_128[2], v80_128);
     for (int col = 0; col <= radius * 2; ++col) {
       const int inset_v = inset[std::abs(radius - col)];
       const __m256i* valt_256 =
@@ -774,7 +779,7 @@ void UpdateCountsAvx2(ReadViewGrayU8 ordinal_input, int radius, int row,
     const __m256i v80 = _mm256_set1_epi8(0x80);
     __m256i delta = _mm256_setzero_si256();
     const __m256i* pivot_p = reinterpret_cast<const __m256i*>(pivot);
-    const __m256i pivot = pivot_p[0] ^ v80;
+    const __m256i pivot = _mm256_xor_si256(pivot_p[0], v80);
     for (int col = 0; col <= radius * 2; ++col) {
       const int inset_v = inset[std::abs(radius - col)];
       const __m256i* val_t =
@@ -798,7 +803,7 @@ void UpdateCountsAvx2(ReadViewGrayU8 ordinal_input, int radius, int row,
     const __m128i v80 = _mm_set1_epi8(0x80);
     __m128i delta = _mm_setzero_si128();
     const __m128i* pivot_p = reinterpret_cast<const __m128i*>(pivot);
-    const __m128i pivot = pivot_p[0] ^ v80;
+    const __m128i pivot = _mm_xor_si128(pivot_p[0], v80);
     for (int col = 0; col <= radius * 2; ++col) {
       const int inset_v = inset[std::abs(radius - col)];
       const __m128i* valt =
@@ -839,9 +844,9 @@ void UpdateCountsAvx2(ReadViewGrayU16 ordinal_input, int radius, int row,
       const __m128i vals_t = _mm_loadu_si128(&val_t[ind]);
       const __m128i vals_b = _mm_loadu_si128(&val_b[ind]);
       count_p[ind] = _mm_sub_epi16(
-          count_p[ind], _mm_cmplt_epi16(vals_b, pivot_p[ind] ^ v8000));
+          count_p[ind], _mm_cmplt_epi16(vals_b, _mm_xor_si128(pivot_p[ind], v8000)));
       count_p[ind] = _mm_add_epi16(
-          count_p[ind], _mm_cmplt_epi16(vals_t, pivot_p[ind] ^ v8000));
+          count_p[ind], _mm_cmplt_epi16(vals_t, _mm_xor_si128(pivot_p[ind], v8000)));
     }
   }
 }

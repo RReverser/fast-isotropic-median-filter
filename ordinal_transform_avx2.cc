@@ -15,7 +15,11 @@
 #ifdef __AVX2__
 #include "ordinal_transform.h"
 
+#ifdef _MSC_VER
+#include <intrin.h>
+#else
 #include <immintrin.h>
+#endif
 
 #include <algorithm>
 #include <cstdint>
@@ -34,13 +38,13 @@ namespace {
 //     v = (v & ~0xFF) | (v & 0xF0) >> 4 | (v & 0x0F) << 4;
 // Note: the compiler seems unable to generate a 'rorb' instruction from C code,
 // and the performance impact is very significant, so assembly is required here.
-// 
+//
 template <typename T>
 static inline T HistIndex16(T v) {
   asm volatile("rorb $4, %b0" : "=r"(v) : "0"(v) :);
   return v;
 }
-// 
+//
 
 // Converts vector {v0, v1, .., v15} to {0, v0, v0 + v1, v0 + v1 + v2, ...} in
 // 'prefix_sum', and 'v0 + .. + v15' in 'total_sum'.

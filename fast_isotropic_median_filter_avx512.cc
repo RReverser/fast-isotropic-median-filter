@@ -14,11 +14,16 @@
 
 #ifdef __AVX2__
 
+#ifdef _MSC_VER
+#include <intrin.h>
+#define __attribute__(x)
+#else
 #include <emmintrin.h>
 #include <immintrin.h>
 #include <popcntintrin.h>
 #include <x86intrin.h>
 #include <xmmintrin.h>
+#endif
 
 #include <cstdint>
 #include <cstdlib>
