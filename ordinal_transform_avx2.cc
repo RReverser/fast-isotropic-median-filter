@@ -41,8 +41,13 @@ namespace {
 //
 template <typename T>
 static inline T HistIndex16(T v) {
+#ifdef __EMSCRIPTEN__
+  // No x86 assembly when Emscripten translates the intrinsics to Wasm.
+  return (v & ~T{0xFF}) | (v & 0xF0) >> 4 | (v & 0x0F) << 4;
+#else
   asm volatile("rorb $4, %b0" : "=r"(v) : "0"(v) :);
   return v;
+#endif
 }
 //
 

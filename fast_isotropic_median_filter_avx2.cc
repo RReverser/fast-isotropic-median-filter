@@ -16,6 +16,9 @@
 
 #ifdef _MSC_VER
 #include <intrin.h>
+#elif defined(__EMSCRIPTEN__)
+// Emscripten translates these to Wasm SIMD, but has no CPUID or x86 builtins.
+#include <immintrin.h>
 #else
 #include <cpuid.h>
 #include <emmintrin.h>
@@ -47,6 +50,19 @@ constexpr int kBitmaskStep = 64;
 // If we're building for 32-bit AVX2 (e.g. --config=android_x86), we need
 // to manually emulate some 64-bit intrinsics.
 #ifndef __x86_64__
+#ifdef __EMSCRIPTEN__
+// Emscripten has no scalar bit-manipulation intrinsics, so these use the
+// builtins Wasm has instructions for, but pdep, which `UsePdep` turns off.
+inline int _mm_popcnt_u32(uint32_t a) { return __builtin_popcount(a); }
+inline uint32_t _tzcnt_u32(uint32_t a) { return a ? __builtin_ctz(a) : 32; }
+inline uint32_t _pdep_u32(uint32_t a, uint32_t mask) {
+  uint32_t result = 0;
+  for (uint32_t bit = 1; mask != 0; bit <<= 1, mask &= mask - 1) {
+    if (a & bit) result |= mask & -mask;
+  }
+  return result;
+}
+#endif
 inline int _mm_popcnt_u64(uint64_t a) {
   return _mm_popcnt_u32(a) + _mm_popcnt_u32(a >> 32);
 }
