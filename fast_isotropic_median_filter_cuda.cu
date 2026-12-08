@@ -49,8 +49,9 @@ namespace {
 // This informs the compiler that e.g.
 // "*reinterpret_cast<aligned_uint32_t*>(&array[k])" can be loaded as an aligned
 // uint32_t. Otherwise it may try to load it with e.g. four uint8_t loads.
-using aligned_uint8_t = __align__(4) uint8_t;
-using aligned_uint32_t = __align__(4) uint32_t;
+// A typedef rather than `using`, whose type MSVC doesn't let `__align__` take.
+typedef __align__(4) uint8_t aligned_uint8_t;
+typedef __align__(4) uint32_t aligned_uint32_t;
 
 struct FastIsotropicMedianFilterParams {
   int radius;
