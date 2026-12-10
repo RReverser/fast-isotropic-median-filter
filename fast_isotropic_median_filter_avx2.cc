@@ -585,6 +585,17 @@ bool UsePdep() {
 #endif
 }
 
+#if defined(__AVX512F__)
+// MSVC's __cpuidex, which clang and GCC have as cpuid.h's __cpuid_count.
+static void CpuIdEx(int info[4], int leaf, int subleaf) {
+#ifdef _MSC_VER
+  __cpuidex(info, leaf, subleaf);
+#else
+  __cpuid_count(leaf, subleaf, info[0], info[1], info[2], info[3]);
+#endif
+}
+#endif
+
 bool HasAvx512(bool* has_vbmi) {
 #if defined(__AVX512F__)
   if (has_vbmi != nullptr) *has_vbmi = false;
@@ -596,7 +607,7 @@ bool HasAvx512(bool* has_vbmi) {
   };
   int cpuInfo[4];
 
-  __cpuidex(cpuInfo, kCpuidGetHighestFunctionParameter, 0);
+  CpuIdEx(cpuInfo, kCpuidGetHighestFunctionParameter, 0);
   unsigned int highest_basic_function = cpuInfo[0];
 
   if (highest_basic_function < kCpuidProcessorInfoAndFeatureBits) {
@@ -604,7 +615,7 @@ bool HasAvx512(bool* has_vbmi) {
     return false;
   }
 
-  __cpuidex(cpuInfo, kCpuidExtendedFeaturesEax7Ecx0, 0);
+  CpuIdEx(cpuInfo, kCpuidExtendedFeaturesEax7Ecx0, 0);
   unsigned int ebx = cpuInfo[1];
   unsigned int ecx = cpuInfo[2];
 
